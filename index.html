@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário de Conteúdo — 30 Dias</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #FAFAF8; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    padding: 44px 24px 36px; text-align: center; position: relative; overflow: hidden;
+  }
+  .header::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(circle at 20% 50%, rgba(255,200,100,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(100,200,255,0.1) 0%, transparent 50%);
+  }
+  .header-inner { position: relative; }
+  .header-eyebrow { font-size:12px; letter-spacing:5px; color:#F59E0B; text-transform:uppercase; margin-bottom:10px; }
+  .header h1 { font-size:clamp(22px,5vw,40px); color:#fff; margin-bottom:8px; font-weight:700; letter-spacing:-1px; }
+  .header p { color:#94A3B8; font-size:13px; margin-bottom:20px; }
+  .badges { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .badge { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:20px; padding:5px 14px; color:#E2E8F0; font-size:12px; }
+
+  .info-bar { background:#fff; border-bottom:2px solid #F3F4F6; padding:14px 20px; }
+  .info-inner { max-width:960px; margin:0 auto; display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start; }
+  .info-block { flex:1; min-width:200px; }
+  .info-title { font-size:10px; font-weight:700; color:#374151; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+  .tags-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .tag { display:flex; align-items:center; gap:5px; padding:4px 10px; border-radius:14px; font-size:10px; font-weight:700; }
+  .tag-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+
+  .plat-legend { display:flex; gap:8px; flex-wrap:wrap; }
+  .plat-tag { padding:4px 10px; border-radius:14px; font-size:10px; font-weight:700; border:1px solid; }
+
+  .container { max-width:960px; margin:0 auto; padding:0 20px; }
+
+  .filters { display:flex; gap:6px; flex-wrap:wrap; padding:18px 0 8px; }
+  .filter-btn { padding:5px 13px; border-radius:20px; border:2px solid transparent; font-size:11px; font-weight:700; cursor:pointer; font-family:Georgia,serif; transition:all 0.2s; background:#F3F4F6; }
+  .filter-btn.active { border-color:currentColor; }
+
+  .week-block { margin-bottom:26px; }
+  .week-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .week-label { background:#1a1a2e; color:#F59E0B; border-radius:8px; padding:3px 12px; font-size:10px; font-weight:700; letter-spacing:2px; white-space:nowrap; }
+  .week-line { flex:1; height:1px; background:#E5E7EB; }
+
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:10px; }
+
+  .card { background:#fff; border-radius:14px; border:2px solid #F3F4F6; padding:14px; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+  .card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.1); }
+
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+  .day-badge { background:#1a1a2e; color:#F59E0B; border-radius:6px; padding:2px 8px; font-size:10px; font-weight:700; }
+  .type-badge { border-radius:6px; padding:2px 7px; font-size:9px; font-weight:700; }
+  .card-emoji { font-size:20px; margin-bottom:4px; }
+  .card-title { font-size:12px; font-weight:700; color:#1F2937; margin-bottom:3px; line-height:1.3; }
+  .card-meta { font-size:10px; color:#6B7280; margin-bottom:5px; }
+  .card-hook { font-size:10px; font-style:italic; line-height:1.4; }
+
+  .card-footer { display:flex; gap:4px; flex-wrap:wrap; margin-top:8px; }
+  .plat-chip { padding:2px 7px; border-radius:10px; font-size:9px; font-weight:700; border:1px solid; }
+  .kit-chip { padding:2px 7px; border-radius:10px; font-size:9px; font-weight:700; background:#FEF3C7; color:#B45309; border:1px solid #F59E0B; }
+
+  .card-detail { margin-top:12px; padding-top:12px; border-top:1px dashed #D1D5DB; display:none; }
+  .card.open .card-detail { display:block; }
+  .detail-caption { font-size:11px; color:#374151; line-height:1.6; margin-bottom:8px; }
+  .detail-cta { border-radius:8px; padding:7px 10px; font-size:10px; font-weight:600; margin-bottom:8px; }
+  .detail-plats { font-size:10px; color:#6B7280; font-style:italic; }
+
+  .tips { background:linear-gradient(135deg,#1a1a2e,#0f3460); border-radius:16px; padding:24px; color:#E2E8F0; margin:28px 0 60px; }
+  .tips-title { color:#F59E0B; font-size:11px; letter-spacing:3px; font-weight:700; margin-bottom:14px; }
+  .tips-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .tip { background:rgba(255,255,255,0.05); border-radius:10px; padding:12px; }
+  .tip-emoji { font-size:18px; margin-bottom:5px; }
+  .tip-title { font-size:11px; font-weight:700; color:#F59E0B; margin-bottom:3px; }
+  .tip-desc { font-size:10px; color:#94A3B8; line-height:1.5; }
+
+  .footer-note { text-align:center; color:#9CA3AF; font-size:11px; padding:10px 10px 40px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-eyebrow">Comunidade de Maternidade & Educação Infantil</div>
+    <h1>Calendário de Conteúdo — 30 Dias</h1>
+    <p>Mix estratégico · Instagram + TikTok + Kwai · Sem exposição de crianças</p>
+    <div class="badges">
+      <span class="badge">📱 30 Posts</span>
+      <span class="badge">🎬 14 Reels</span>
+      <span class="badge">📋 10 Carrosséis</span>
+      <span class="badge">✨ 6 Stories</span>
+      <span class="badge">📦 ~30% kit · ~70% nicho</span>
+    </div>
+  </div>
+</div>
+
+<div class="info-bar">
+  <div class="info-inner">
+    <div class="info-block">
+      <div class="info-title">Tipo de conteúdo</div>
+      <div class="tags-row">
+        <div class="tag" style="background:#EDE9FE;color:#7C3AED"><div class="tag-dot" style="background:#7C3AED"></div>Bastidor</div>
+        <div class="tag" style="background:#E0F2FE;color:#0369A1"><div class="tag-dot" style="background:#0369A1"></div>Educativo</div>
+        <div class="tag" style="background:#D1FAE5;color:#065F46"><div class="tag-dot" style="background:#065F46"></div>Comunidade</div>
+        <div class="tag" style="background:#FEF3C7;color:#B45309"><div class="tag-dot" style="background:#B45309"></div>Produto</div>
+        <div class="tag" style="background:#FEE2E2;color:#991B1B"><div class="tag-dot" style="background:#991B1B"></div>Oferta</div>
+        <div class="tag" style="background:#FCE7F3;color:#9D174D"><div class="tag-dot" style="background:#9D174D"></div>Conexão</div>
+      </div>
+    </div>
+    <div class="info-block">
+      <div class="info-title">Plataformas</div>
+      <div class="plat-legend">
+        <div class="plat-tag" style="color:#E1306C;border-color:#E1306C;background:#FFF0F5">📸 Instagram</div>
+        <div class="plat-tag" style="color:#010101;border-color:#ccc;background:#F9F9F9">🎵 TikTok</div>
+        <div class="plat-tag" style="color:#FF6B00;border-color:#FF6B00;background:#FFF4EE">🎬 Kwai</div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#9CA3AF">⚠️ Remova a marca d'água do Instagram antes de postar no TikTok</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="todos" style="color:#374151">Todos</button>
+    <button class="filter-btn" data-filter="bastidor" style="color:#7C3AED">Bastidor</button>
+    <button class="filter-btn" data-filter="educativo" style="color:#0369A1">Educativo</button>
+    <button class="filter-btn" data-filter="comunidade" style="color:#065F46">Comunidade</button>
+    <button class="filter-btn" data-filter="produto" style="color:#B45309">Produto</button>
+    <button class="filter-btn" data-filter="oferta" style="color:#991B1B">Oferta</button>
+    <button class="filter-btn" data-filter="conexao" style="color:#9D174D">Conexão</button>
+  </div>
+  <div id="weeks-container"></div>
+
+  <div class="tips">
+    <div class="tips-title">💡 DICAS DE MULTIPLATAFORMA</div>
+    <div class="tips-grid">
+      <div class="tip"><div class="tip-emoji">♻️</div><div class="tip-title">Reaproveitamento</div><div class="tip-desc">O mesmo vídeo do Instagram vai para TikTok e Kwai. Um esforço, três plataformas.</div></div>
+      <div class="tip"><div class="tip-emoji">⚠️</div><div class="tip-title">Marca d'água</div><div class="tip-desc">Use CapCut ou InShot para exportar sem marca. TikTok penaliza vídeos com logo do Instagram.</div></div>
+      <div class="tip"><div class="tip-emoji">🎵</div><div class="tip-title">Áudio do TikTok</div><div class="tip-desc">Troque a música ao repostar — use trending sounds de cada plataforma para mais alcance.</div></div>
+      <div class="tip"><div class="tip-emoji">🟠</div><div class="tip-title">Kwai = interior</div><div class="tip-desc">Público forte no interior do Brasil. Linguagem mais simples e direta converte melhor por lá.</div></div>
+      <div class="tip"><div class="tip-emoji">📊</div><div class="tip-title">Comece pelo Insta</div><div class="tip-desc">Poste no Instagram primeiro. Após 24h replique nas outras plataformas. Priorize onde seu público está.</div></div>
+      <div class="tip"><div class="tip-emoji">🙅</div><div class="tip-title">Sem exposição</div><div class="tip-desc">Mãos, objetos, tela do celular, animações e voz em off substituem o rosto da criança com excelência.</div></div>
+    </div>
+  </div>
+  <div class="footer-note">Clique em qualquer card para ver legenda completa, CTA e plataformas recomendadas · 📦 = menciona o kit</div>
+</div>
+
+<script>
+const types = {
+  bastidor:   { label:"Bastidor",   color:"#7C3AED", bg:"#EDE9FE" },
+  educativo:  { label:"Educativo",  color:"#0369A1", bg:"#E0F2FE" },
+  comunidade: { label:"Comunidade", color:"#065F46", bg:"#D1FAE5" },
+  produto:    { label:"Produto",    color:"#B45309", bg:"#FEF3C7" },
+  oferta:     { label:"Oferta",     color:"#991B1B", bg:"#FEE2E2" },
+  conexao:    { label:"Conexão",    color:"#9D174D", bg:"#FCE7F3" },
+};
+
+const platStyle = {
+  ig:   { label:"📸 Instagram", color:"#E1306C", bg:"#FFF0F5" },
+  tt:   { label:"🎵 TikTok",    color:"#010101", bg:"#F3F3F3" },
+  kw:   { label:"🎬 Kwai",      color:"#FF6B00", bg:"#FFF4EE" },
+};
+
+// plats: array de plataformas recomendadas
+// semCrianca: true = não mostra criança
+const days = [
+  // SEMANA 1
+  {day:1,week:1,weekday:"Seg",type:"bastidor",emoji:"🎬",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Apresentação — quem somos e o que você vai encontrar aqui",
+   hook:"Mais uma conta de maternidade? Não — deixa eu explicar…",
+   caption:"Mostre VOCÊ falando para a câmera (sem criança). Conte a história de quem está por trás do perfil, o propósito da comunidade e o que as mães vão encontrar por aqui. Autenticidade é o diferencial número 1 de marcas pequenas.",
+   visual:"Você falando para câmera, ambiente da casa ao fundo, iluminação natural.",
+   cta:"Segue e ativa o sino — tem muita coisa boa vindo 🔔"},
+
+  {day:2,week:1,weekday:"Ter",type:"educativo",emoji:"🧠",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Por que crianças têm birra? A ciência explica",
+   hook:"Antes de perder a paciência, leia isso 👇",
+   caption:"Explique o que acontece no cérebro da criança durante a birra (córtex pré-frontal imaturo). Conteúdo altamente compartilhado. Use ilustrações simples ou texto com fundo colorido — sem precisar de foto de criança.",
+   visual:"Slides com fundo colorido, texto grande e ícones. Nenhuma foto de criança necessária.",
+   cta:"Salva e manda pra uma mãe que precisa ler isso 📌"},
+
+  {day:3,week:1,weekday:"Qua",type:"comunidade",emoji:"😅",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Coisas que só mãe de criança pequena entende",
+   hook:"Se você já foi ao banheiro acompanhada… esse vídeo é pra você",
+   caption:"Reels de texto na tela — tipo lista de situações engraçadas que toda mãe vive. Você narra em voz off ou aparece só você sem a criança. Humor + identificação = viral. Objetivo: comentários e compartilhamentos.",
+   visual:"Texto animado na tela com música leve, ou você filmada de forma cômica. Sem criança.",
+   cta:"Marca aquela mãe que vai se identificar demais 😂👇"},
+
+  {day:4,week:1,weekday:"Qui",type:"educativo",emoji:"📚",format:"Carrossel",kit:false,plats:["ig"],
+   title:"5 atividades sensoriais com o que você já tem em casa",
+   hook:"Sem gastar nada. Sem sair de casa. Com o que está na cozinha.",
+   caption:"Arroz colorido, gelatina, caixas, farinha de milho. Fotografe as atividades prontas — sem criança. Uma foto do material arrumado na mesa já é suficiente e gera muito salvamento.",
+   visual:"Foto flat lay dos materiais organizados. Mãos preparando a atividade. Sem rosto de criança.",
+   cta:"Salva antes de sumir 💛 Qual você vai tentar primeiro?"},
+
+  {day:5,week:1,weekday:"Sex",type:"produto",emoji:"📦",format:"Reels",kit:true,plats:["ig","tt","kw"],
+   title:"Unboxing do kit de atividades",
+   hook:"Tudo que vem no kit — olha que detalhado 😍",
+   caption:"Mostre as mãos abrindo a embalagem e apresentando cada item do kit. Não precisa mostrar rosto nem criança — mãos filmadas de cima com boa iluminação já geram muito desejo. Música animada e ritmo ágil.",
+   visual:"Câmera de cima (flat lay em movimento). Mãos manuseando o kit. Boa iluminação natural.",
+   cta:"Quer saber como ter o seu? Link na bio 🔗"},
+
+  {day:6,week:1,weekday:"Sáb",type:"comunidade",emoji:"☀️",format:"Stories",kit:false,plats:["ig"],
+   title:"Enquete: como é o seu sábado com as crianças?",
+   hook:"Planejado ou no caos total? 😂",
+   caption:"Enquete simples nos Stories. Você aparece fazendo a pergunta ou só monta o sticker de enquete com fundo bonito. Não precisa de criança na cena.",
+   visual:"Você filmando a si mesma de forma casual, ou stories com enquete e fundo estético.",
+   cta:"Responde aí ⬆️"},
+
+  {day:7,week:1,weekday:"Dom",type:"conexao",emoji:"🌸",format:"Stories",kit:false,plats:["ig"],
+   title:"Momento de descanso — o que você faz no tempinho seu?",
+   hook:"Quando eles dormem, eu…",
+   caption:"Stories leve e pessoal sobre o que VOCÊ faz no tempo livre. Um café, um livro, uma série. Humaniza a marca sem expor a criança.",
+   visual:"Foto do seu café, do livro que está lendo, do ambiente da casa em silêncio.",
+   cta:"Me conta nos DMs o que você faz no tempinho 💌"},
+
+  // SEMANA 2
+  {day:8,week:2,weekday:"Seg",type:"educativo",emoji:"🏡",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Método Montessori em 60 segundos",
+   hook:"Todo mundo fala, mas o que é de verdade?",
+   caption:"Explique o método com texto na tela + voz off. Mostre ambientes organizados, materiais Montessori, a filosofia em imagens. Conteúdo muito salvo e compartilhado — e nenhuma criança necessária.",
+   visual:"Imagens de ambientes organizados, materiais, texto animado. Voz off narrando.",
+   cta:"Salva pra mostrar pro marido depois 😅📌"},
+
+  {day:9,week:2,weekday:"Ter",type:"comunidade",emoji:"💬",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Frases que toda mãe já ouviu (e como responder)",
+   hook:"'Aproveita que é pequenininho' — alguém já ouviu isso?",
+   caption:"Carrossel com texto criativo — frases clássicas que mães ouvem e respostas bem-humoradas. 100% texto, sem foto de criança. Gera muito comentário e marcação de amigas.",
+   visual:"Slides com tipografia grande, fundo colorido, emojis. Sem nenhuma foto necessária.",
+   cta:"Comenta qual você mais odeia ouvir 😂👇"},
+
+  {day:10,week:2,weekday:"Qua",type:"produto",emoji:"📦",format:"Reels",kit:true,plats:["ig","tt"],
+   title:"Mãos em ação — montando o kit na prática",
+   hook:"Como montar a rotina semanal em menos de 3 minutos",
+   caption:"Filme suas próprias mãos montando o kit: posicionando os imãs no quadro, organizando as peças, preparando a semana. ASMR de organização funciona muito bem e não precisa de criança na cena.",
+   visual:"Câmera de cima. Mãos organizando o kit com movimentos cuidadosos. Música suave tipo ASMR.",
+   cta:"Quer o seu? Link na bio 🔗"},
+
+  {day:11,week:2,weekday:"Qui",type:"educativo",emoji:"😴",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Rotina do sono — o que fazer antes de dormir",
+   hook:"Seu filho não quer dormir? Talvez falte isso na rotina…",
+   caption:"Guia visual com rituais de sono para crianças pequenas. Use ícones, ilustrações ou fotos de ambientes (quarto organizado, abajur aceso, livro). Nenhuma foto de criança necessária.",
+   visual:"Fotos de ambiente: quarto com luz baixa, livros, brinquedos organizados. Ou ilustrações.",
+   cta:"Salva pra essa noite 🌙 O que funciona pra você?"},
+
+  {day:12,week:2,weekday:"Sex",type:"bastidor",emoji:"🎬",format:"Reels",kit:true,plats:["ig","tt","kw"],
+   title:"Bastidores — como o kit é produzido",
+   hook:"Do arquivo ao produto final — um dia de produção em casa",
+   caption:"Mostre o processo produtivo completo: impressora trabalhando, plastificadora, corte, montagem, embalagem. Você aparece de costas ou só as mãos. Gera muito valor percebido sem expor ninguém.",
+   visual:"Impressora imprimindo, mãos plastificando, embalando. Time-lapse do processo. Você de costas ou lateral.",
+   cta:"Segue pra não perder os próximos bastidores 🔔"},
+
+  {day:13,week:2,weekday:"Sáb",type:"comunidade",emoji:"🤔",format:"Carrossel",kit:false,plats:["ig","tt"],
+   title:"Tela ou não tela? O que especialistas dizem",
+   hook:"Antes de julgar a outra mãe, leia esse carrossel",
+   caption:"Aborde o tema sem tomar partido. Dados de especialistas, faixas etárias recomendadas, alternativas. Conteúdo que gera debate e alcance. Apenas texto e ícones — sem nenhuma foto.",
+   visual:"Slides com dados visuais, ícones de TV/celular, gráficos simples. Sem foto de criança.",
+   cta:"Qual é a sua opinião? Comenta sem julgamento 👇"},
+
+  {day:14,week:2,weekday:"Dom",type:"educativo",emoji:"🍽️",format:"Stories",kit:false,plats:["ig"],
+   title:"Dica de domingo: a importância da refeição em família",
+   hook:"Esse hábito simples muda o desenvolvimento da criança",
+   caption:"Stories sobre a importância de pelo menos uma refeição em família por dia. Mostre a mesa posta, a comida, o ambiente — sem precisar mostrar criança.",
+   visual:"Foto da mesa arrumada, da comida, do ambiente aconchegante.",
+   cta:"Você faz isso na sua casa? Me conta ⬆️"},
+
+  // SEMANA 3
+  {day:15,week:3,weekday:"Seg",type:"educativo",emoji:"🧩",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Brincar é coisa séria — o que acontece no cérebro",
+   hook:"Enquanto ela brinca, o cérebro dela está fazendo isso…",
+   caption:"Conteúdo educativo com texto na tela e voz off. Explique o desenvolvimento cognitivo durante o brincar livre. Use animações simples ou texto animado — sem precisar filmar criança.",
+   visual:"Texto animado, ícones de cérebro, brinquedos fotografados sem criança ao fundo.",
+   cta:"Salva e compartilha com o pai das crianças 😄📌"},
+
+  {day:16,week:3,weekday:"Ter",type:"comunidade",emoji:"😭",format:"Reels",kit:false,plats:["ig","tt"],
+   title:"A maternidade que ninguém mostra aqui",
+   hook:"Hoje foi um dia difícil. E tudo bem.",
+   caption:"VOCÊ aparece falando para a câmera de forma honesta e vulnerável sobre um dia difícil. Sem edição excessiva. Sem criança. Esse conteúdo gera conexão profunda e comentários muito emocionados.",
+   visual:"Você filmada de forma natural, luz do dia, sem maquiagem se quiser. Só você e a câmera.",
+   cta:"Se você já teve um dia assim, manda um ❤️ nos comentários"},
+
+  {day:17,week:3,weekday:"Qua",type:"produto",emoji:"📦",format:"Carrossel",kit:true,plats:["ig"],
+   title:"Todas as atividades do kit — guia completo",
+   hook:"O que vem em cada parte do kit — slide a slide",
+   caption:"Fotografe cada elemento do kit de forma flat lay — sobre mesa branca ou com fundo bonito. Mãos segurando as peças. Cada slide mostra uma atividade diferente com descrição. Sem criança.",
+   visual:"Flat lay profissional de cada parte do kit. Mãos segurando as peças. Fundo neutro ou colorido.",
+   cta:"Qual atividade você mais curtiu? 👇 Link na bio pra adquirir"},
+
+  {day:18,week:3,weekday:"Qui",type:"educativo",emoji:"💛",format:"Carrossel",kit:false,plats:["ig","tt"],
+   title:"Linguagem positiva — troca simples, resultado enorme",
+   hook:"Troca o 'Para!' por isso e veja a diferença",
+   caption:"Carrossel com substituições práticas de frases. 100% texto com design bonito. Conteúdo transformador, muito salvo e compartilhado por mães e educadores. Zero foto de criança.",
+   visual:"Slides com tipografia clara. Duas colunas: 'Evite' x 'Tente'. Fundo suave, fonte legível.",
+   cta:"Salva — você vai querer consultar isso de novo 📌"},
+
+  {day:19,week:3,weekday:"Sex",type:"comunidade",emoji:"🎉",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Coisas que a maternidade me ensinou sobre mim mesma",
+   hook:"Eu vim pra ensinar. Mas fui eu que aprendi.",
+   caption:"VOCÊ falando para câmera ou texto na tela com voz off. Liste lições pessoais que a maternidade te trouxe. Conteúdo profundo que qualquer mãe compartilha. Zero criança necessária.",
+   visual:"Você olhando para câmera de forma tranquila, ou texto animado com música emocional.",
+   cta:"Comenta uma coisa que a maternidade te ensinou 👇"},
+
+  {day:20,week:3,weekday:"Sáb",type:"bastidor",emoji:"🎬",format:"Stories",kit:false,plats:["ig"],
+   title:"Como surgem as ideias do perfil — bastidores do conteúdo",
+   hook:"De onde vêm os posts? Você perguntou, eu respondo",
+   caption:"Mostre seu caderno de ideias, o aplicativo que você usa para planejar, como você pesquisa os temas. Bastidor do criador de conteúdo — muito curioso para o público.",
+   visual:"Caderno aberto, tela do celular com apps, você planejando. Ambiente de trabalho real.",
+   cta:"Tem algum tema que você quer que eu aborde? Me manda aqui ⬆️"},
+
+  {day:21,week:3,weekday:"Dom",type:"conexao",emoji:"🌿",format:"Stories",kit:false,plats:["ig"],
+   title:"Uma coisa que estou aprendendo sobre desacelerar",
+   hook:"Maternidade acelerada demais — e o que estou fazendo sobre isso",
+   caption:"Stories reflexivo e pessoal. Compartilhe algo que você está aprendendo ou descobrindo sobre si mesma nessa fase. Não precisa ter resposta pronta — vulnerabilidade genuína cria comunidade.",
+   visual:"Você num momento de pausa — varanda, jardim, cantinho da casa. Sem criança em foco.",
+   cta:"E você, o que está aprendendo? Me conta 💌"},
+
+  // SEMANA 4
+  {day:22,week:4,weekday:"Seg",type:"educativo",emoji:"🏫",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Como preparar a criança para a escola — o que ninguém fala",
+   hook:"Começa muito antes do primeiro dia de aula",
+   caption:"Dicas práticas: autonomia, nomear emoções, rotina em casa, separação gradual. Use ícones e texto — sem foto de criança. No último slide mencione sutilmente que o kit ajuda na previsibilidade antes da escola.",
+   visual:"Slides com ícones de mochila, escola, relógio, emoções. Texto claro e direto.",
+   cta:"Salva — você vai precisar disso 📌"},
+
+  {day:23,week:4,weekday:"Ter",type:"comunidade",emoji:"💪",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Não existe mãe perfeita — e tá tudo bem",
+   hook:"Chega de comparação. A melhor mãe é a que está presente.",
+   caption:"VOCÊ falando de forma direta e acolhedora sobre os diferentes modelos de maternidade. Sem julgamento. Esse tipo de conteúdo gera gratidão nos comentários e muito compartilhamento. Posiciona o perfil como espaço seguro.",
+   visual:"Você falando para câmera, de forma natural e acolhedora. Sem edição excessiva.",
+   cta:"Manda esse pra uma mãe que precisa ouvir isso hoje ❤️"},
+
+  {day:24,week:4,weekday:"Qua",type:"produto",emoji:"📦",format:"Reels",kit:true,plats:["ig","tt"],
+   title:"Print real de mãe — a reação que não esperávamos",
+   hook:"'Não acreditei quando ela pediu pra guardar os brinquedos sozinha'",
+   caption:"Mostre prints reais de mensagens recebidas no WhatsApp ou Instagram de mães que usaram o kit. Leia a mensagem em voz off enquanto mostra o print na tela. Prova social poderosa sem expor criança.",
+   visual:"Tela do celular com print da mensagem. Mãos segurando o celular. Foco no texto.",
+   cta:"Quer essa transformação? Link na bio 🔗"},
+
+  {day:25,week:4,weekday:"Qui",type:"educativo",emoji:"🎨",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Arte infantil — por que vai muito além do desenho",
+   hook:"Seu filho rabisca? Isso é desenvolvimento, não bagunça.",
+   caption:"Explique as fases do desenho infantil por idade. Use imagens de obras de arte infantil famosas ou ilustrações. Conteúdo que muda a perspectiva dos pais — muito compartilhado e salvo.",
+   visual:"Fotos de obras famosas de arte infantil, ilustrações coloridas. Sem foto de criança específica.",
+   cta:"Salva e manda pro pai que reclama das paredes 😄📌"},
+
+  {day:26,week:4,weekday:"Sex",type:"comunidade",emoji:"🤣",format:"Reels",kit:false,plats:["ig","tt","kw"],
+   title:"Situações absurdas da maternidade que ninguém te avisou",
+   hook:"Me disseram que ia ser difícil. Não me disseram que ia ser ISSO.",
+   caption:"Lista de situações engraçadas e absurdas com texto na tela + sua voz narrando. Você pode aparecer reagindo às situações — sem precisar filmar criança. Humor + identificação = alto alcance.",
+   visual:"Você reagindo com expressão cômica enquanto texto aparece na tela. Ou só texto animado.",
+   cta:"Comenta o mais absurdo que seu filho já fez 😂👇"},
+
+  {day:27,week:4,weekday:"Sáb",type:"educativo",emoji:"🧘",format:"Carrossel",kit:false,plats:["ig"],
+   title:"Regulação emocional infantil — como ensinar sem suprimir",
+   hook:"Você regula as emoções do seu filho ou suprime?",
+   caption:"Conteúdo aprofundado com muito valor. Explique a diferença entre validar e ceder, como nomear emoções ajuda no desenvolvimento. Texto visual com exemplos práticos. Muito compartilhado por educadores.",
+   visual:"Slides com ícones de emoções, setas, comparações visuais. Paleta suave e acolhedora.",
+   cta:"Salva — esse é um dos mais importantes 📌"},
+
+  {day:28,week:4,weekday:"Dom",type:"conexao",emoji:"🙏",format:"Stories",kit:false,plats:["ig"],
+   title:"28 dias com vocês — obrigada de verdade",
+   hook:"O que esse mês me ensinou sobre construir comunidade",
+   caption:"Você em frente à câmera agradecendo de forma genuína. Mostre números (salvamentos, comentários, novos seguidores). Fale o que aprendeu com as interações. Nenhuma criança, só você e a câmera.",
+   visual:"Você filmada de forma casual e emocional. Pode mostrar tela do Instagram com as métricas.",
+   cta:"Manda um ❤️ se você tem acompanhado desde o início"},
+
+  // SEMANA 5
+  {day:29,week:5,weekday:"Seg",type:"produto",emoji:"📦",format:"Carrossel",kit:true,plats:["ig"],
+   title:"Tudo sobre o kit — perguntas e respostas reais",
+   hook:"Você perguntou nos DMs — eu respondi tudo aqui",
+   caption:"Compile as dúvidas mais frequentes e responda de forma visual. Fotos flat lay do kit em cada slide. Sem criança — só o produto bem fotografado e as respostas claras. Remove objeções com honestidade.",
+   visual:"Flat lay do kit em diferentes ângulos. Mãos manuseando os itens. Texto com as respostas.",
+   cta:"Ainda tem dúvida? Me manda mensagem 💬"},
+
+  {day:30,week:5,weekday:"Ter",type:"oferta",emoji:"🎯",format:"Reels",kit:true,plats:["ig","tt"],
+   title:"Oferta especial — só pra nossa comunidade",
+   hook:"30 dias de conteúdo. Uma condição que só quem acompanhou vai ter.",
+   caption:"VOCÊ falando direto para a câmera, com energia e clareza. Apresente a oferta especial: desconto no PDF, bônus exclusivo ou condição por tempo limitado. Comunidade aquecida converte muito. Hora de colher.",
+   visual:"Você olhando direto para câmera com energia. Pode mostrar o kit ao fundo desfocado.",
+   cta:"Corre — é por tempo limitado ⏰ Link na bio"},
+];
+
+let activeFilter = "todos";
+
+function renderWeeks() {
+  const container = document.getElementById("weeks-container");
+  container.innerHTML = "";
+  [1,2,3,4,5].forEach(w => {
+    const weekDays = days.filter(d => d.week === w && (activeFilter === "todos" || d.type === activeFilter));
+    if (!weekDays.length) return;
+    const block = document.createElement("div");
+    block.className = "week-block";
+    block.innerHTML = `<div class="week-header"><div class="week-label">SEMANA ${w}</div><div class="week-line"></div></div><div class="cards-grid" id="wg${w}"></div>`;
+    container.appendChild(block);
+    const grid = block.querySelector(`#wg${w}`);
+    weekDays.forEach(d => {
+      const cfg = types[d.type] || types.conexao;
+      const card = document.createElement("div");
+      card.className = "card";
+      const platsHTML = d.plats.map(p => {
+        const ps = platStyle[p];
+        return `<span class="plat-chip" style="color:${ps.color};background:${ps.bg};border-color:${ps.color}">${ps.label}</span>`;
+      }).join("");
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="day-badge">Dia ${d.day}</div>
+          <div class="type-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}</div>
+        </div>
+        <div class="card-emoji">${d.emoji}</div>
+        <div class="card-title">${d.title}</div>
+        <div class="card-meta">${d.weekday} · ${d.format}</div>
+        <div class="card-hook" style="color:${cfg.color}">"${d.hook}"</div>
+        <div class="card-footer">
+          ${platsHTML}
+          ${d.kit ? '<span class="kit-chip">📦 kit</span>' : ''}
+        </div>
+        <div class="card-detail">
+          <div class="detail-caption"><strong>📝 Legenda:</strong><br>${d.caption}</div>
+          <div class="detail-caption" style="margin-top:8px"><strong>🎥 Visual sugerido:</strong><br><span style="color:#6B7280">${d.visual}</span></div>
+          <div class="detail-cta" style="background:${cfg.bg};color:${cfg.color};margin-top:8px">🎯 CTA: ${d.cta}</div>
+          <div class="detail-plats">Postar em: ${d.plats.map(p=>platStyle[p].label).join(" · ")}</div>
+        </div>`;
+      card.addEventListener("click", () => {
+        const isOpen = card.classList.contains("open");
+        document.querySelectorAll(".card.open").forEach(c => {
+          c.classList.remove("open");
+          c.style.borderColor="#F3F4F6";
+          c.style.boxShadow="0 2px 8px rgba(0,0,0,0.05)";
+        });
+        if (!isOpen) {
+          card.classList.add("open");
+          card.style.borderColor=cfg.color;
+          card.style.boxShadow=`0 8px 24px ${cfg.color}30`;
+        }
+      });
+      grid.appendChild(card);
+    });
+  });
+}
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    renderWeeks();
+  });
+});
+
+renderWeeks();
+</script>
+</body>
+</html>
